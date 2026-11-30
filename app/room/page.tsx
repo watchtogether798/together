@@ -61,6 +61,9 @@ function Room() {
   useEffect(() => { if (isDesktop && tab === 'chat') setTab('watch'); }, [isDesktop, tab, setTab]);
   const onUnread = useCallback((n: number) => setUnread(n), []);
 
+  // Inside the Android app sound and video are already allowed, so skip the "Tap to start" screen.
+  useEffect(() => { if (window.TogetherAndroid) setStarted(true); }, [setStarted]);
+
   // You lead, your partner follows: their room switches to whatever tab you open.
   useEffect(() => {
     if (isHost && partnerOnline && tab !== 'chat') socket.emit('follow:tab', { tab });

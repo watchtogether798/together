@@ -47,3 +47,9 @@ data/
 
 # copied from node_modules at build time
 /public/ffmpeg/
+
+# Android signing key and build output
+/android/release.keystore
+/android/.gradle/
+/android/app/build/
+/android/build/

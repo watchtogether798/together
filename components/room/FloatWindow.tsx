@@ -11,6 +11,8 @@ import { Avatar } from '@/components/ui';
 declare global {
   interface Window {
     documentPictureInPicture?: { requestWindow(opts: { width: number; height: number }): Promise<Window>; window: Window | null };
+    /** Present when TOGETHER runs inside its Android app. */
+    TogetherAndroid?: { openService(name: string, url: string): void; closeBubble(): void };
   }
 }
 
@@ -49,11 +51,16 @@ function copyStyles(target: Document) {
 export function FloatProvider({ children }: { children: ReactNode }) {
   const [pip, setPip] = useState<Window | null>(null);
   const [pending, setPending] = useState<Service | null>(null);
-  const supported = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
+  const supported = typeof window !== 'undefined' && 'documentPictureInPicture' in window && !window.TogetherAndroid;
 
   const close = useCallback(() => { pip?.close(); setPip(null); }, [pip]);
 
   const open = useCallback(async (service?: Service) => {
+    // In the Android app: open the Netflix/Prime/Disney+ app and float the TOGETHER bubble over it.
+    if (window.TogetherAndroid) {
+      if (service) window.TogetherAndroid.openService(service.name, service.url);
+      return true;
+    }
     if (!window.documentPictureInPicture) {
       if (service) window.open(service.url, '_blank', 'noopener');
       return false;
@@ -90,7 +97,7 @@ export function FloatProvider({ children }: { children: ReactNode }) {
 
 type Msg = { id: number; senderId: string; kind: string; body: string };
 
-function FloatContent({ pending, clearPending, onClose }: { pending: Service | null; clearPending: () => void; onClose: () => void }) {
+export function FloatContent({ pending, clearPending, onClose }: { pending: Service | null; clearPending: () => void; onClose: () => void }) {
   const { socket, me, partner, partnerOnline, sendLove } = useRoom();
   const call = useCall();
   const videoRef = useRef<HTMLVideoElement>(null);
