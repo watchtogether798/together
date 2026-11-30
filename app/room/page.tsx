@@ -34,7 +34,7 @@ export default function RoomPage() {
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'watch', label: 'Watch', icon: '🎬' },
-  { id: 'stream', label: 'Streaming', icon: '📺' },
+  { id: 'stream', label: 'Netflix', icon: '📺' },
   { id: 'us', label: 'Us', icon: '💞' },
   { id: 'chat', label: 'Chat', icon: '💬' },
 ];
@@ -69,7 +69,7 @@ function Room() {
       <LoveLayer />
 
       {/* Top bar */}
-      <header className="glass-strong z-30 flex items-center gap-3 border-x-0 border-t-0 px-3 py-2.5 md:px-5">
+      <header className="glass-strong z-30 flex items-center gap-3 border-x-0 border-t-0 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] md:px-5">
         <div className="hidden md:block"><Logo size="sm" /></div>
         <nav className="hidden items-center gap-1 rounded-full bg-white/5 p-1 md:ml-4 md:flex">
           {TABS.filter((t) => t.id !== 'chat').map((t) => (

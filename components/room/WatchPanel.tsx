@@ -6,6 +6,7 @@ import { useApp } from '@/components/Providers';
 import { Avatar, Button, Field, IconButton } from '@/components/ui';
 import { api, fmtTime, upload } from '@/lib/api';
 import { detectSource, htmlEngine, youtubeEngine, type Engine } from '@/lib/engines';
+import { isVideoFile, makePlayable, VIDEO_ACCEPT } from '@/lib/convert';
 
 // Free, openly licensed Blender films (Creative Commons), hosted by the Internet Archive.
 const CLASSICS = [
@@ -372,8 +373,8 @@ export function WatchPanel() {
           />
           <div className="mt-2 flex items-center gap-2 text-sm">
             <IconButton label={state.playing ? 'Pause' : 'Play'} active onClick={toggle}>{state.playing ? '❚❚' : '▶'}</IconButton>
-            <IconButton label="Back 10 seconds" onClick={() => cmd('seek', Math.max(0, cur - 10))}>↺</IconButton>
-            <IconButton label="Forward 10 seconds" onClick={() => cmd('seek', cur + 10)}>↻</IconButton>
+            <IconButton label="Back 10 seconds" className="max-sm:hidden" onClick={() => cmd('seek', Math.max(0, cur - 10))}>↺</IconButton>
+            <IconButton label="Forward 10 seconds" className="max-sm:hidden" onClick={() => cmd('seek', cur + 10)}>↻</IconButton>
             <span className="ml-1 font-mono text-xs tabular-nums text-white/80">{fmtTime(cur)} / {fmtTime(dur)}</span>
             <div className="ml-2 hidden items-center gap-2 sm:flex">
               <button aria-label="Mute" onClick={() => setVol(volume ? 0 : 1)} className="text-lg">{volume === 0 ? '🔇' : volume < 0.5 ? '🔉' : '🔊'}</button>
@@ -389,14 +390,21 @@ export function WatchPanel() {
                 <button key={r} onClick={() => sendLove('react', r)} className="rounded-full px-1.5 py-1 text-xl transition hover:scale-125" aria-label={`React ${r}`}>{r}</button>
               ))}
             </div>
-            <IconButton label="Save to favourites" onClick={() => saveTo('favorite')}>⭐</IconButton>
+            <IconButton label="Save to favourites" className="max-sm:hidden" onClick={() => saveTo('favorite')}>⭐</IconButton>
             <IconButton label="Change movie" onClick={() => setPicking(true)}>🎞️</IconButton>
             <IconButton label={theater ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggleTheater}>{theater ? '⤡' : '⤢'}</IconButton>
           </div>
         </motion.div>
       </div>
 
-      <p className="text-center text-xs text-haze">
+      {/* Reactions on phones (on bigger screens they sit in the control bar) */}
+      <div className="flex justify-center gap-1 md:hidden">
+        {REACTS.map((r) => (
+          <button key={r} onClick={() => sendLove('react', r)} className="glass rounded-full px-2.5 py-1.5 text-2xl active:scale-90" aria-label={`React ${r}`}>{r}</button>
+        ))}
+      </div>
+
+      <p className="hidden text-center text-xs text-haze md:block">
         Space to play/pause · ← → to skip 10s · F for fullscreen · Volume only changes it for you
       </p>
 
@@ -433,6 +441,7 @@ export function SourcePicker({ onPicked, onClear }: { onPicked: () => void; onCl
   const [title, setTitle] = useState('');
   const [poster, setPoster] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
+  const [stage, setStage] = useState('Uploading…');
   const [playlist, setPlaylist] = useState<LibItem[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -456,15 +465,20 @@ export function SourcePicker({ onPicked, onClear }: { onPicked: () => void; onCl
   }
 
   async function onFile(f: File) {
-    if (!/^video\/(mp4|webm|ogg|quicktime)$/.test(f.type)) return toast('Please choose an MP4 or WebM video file', '🎞️');
+    if (!isVideoFile(f)) return toast('Please choose a video file', '🎞️');
     setProgress(0);
     try {
-      const { url } = await upload(f, 'video', f.name, setProgress);
+      // Any format works: if it won't play everywhere, it's converted to MP4 on this device first.
+      const playable = await makePlayable(f, setStage, setProgress);
+      setStage('Uploading…');
+      setProgress(0);
+      const { url } = await upload(playable, 'video', playable.name, setProgress);
       start(url, f.name.replace(/\.[a-z0-9]+$/i, ''));
     } catch (e) {
       toast((e as Error).message, '⚠️');
     }
     setProgress(null);
+    setStage('Uploading…');
   }
 
   return (
@@ -489,8 +503,8 @@ export function SourcePicker({ onPicked, onClear }: { onPicked: () => void; onCl
 
         <div className="glass flex flex-col rounded-3xl p-5">
           <h3 className="font-semibold">📁 Upload a movie</h3>
-          <p className="mb-3 mt-1 text-xs text-haze">An MP4 or WebM file you own. It&apos;s stored privately and only you two can play it.</p>
-          <input ref={fileRef} type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+          <p className="mb-3 mt-1 text-xs text-haze">Any video file: MP4, MKV, AVI, MOV, WMV and more. If needed it&apos;s converted on your device first. Stored privately, only you two can play it (up to 50 MB).</p>
+          <input ref={fileRef} type="file" accept={VIDEO_ACCEPT} hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
           <button
             onClick={() => fileRef.current?.click()}
             disabled={progress !== null}
@@ -502,7 +516,7 @@ export function SourcePicker({ onPicked, onClear }: { onPicked: () => void; onCl
               <span><span className="block text-3xl">⬆️</span>Drop a file here or click to choose</span>
             ) : (
               <span className="w-full">
-                <span className="block text-moon">Uploading… {progress}%</span>
+                <span className="block text-moon">{stage} {progress > 0 && `${progress}%`}</span>
                 <span className="mt-3 block h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                   <motion.span className="block h-full bg-blush" animate={{ width: `${progress}%` }} />
                 </span>

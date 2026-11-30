@@ -65,3 +65,10 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 @keyframes twinkle { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
 @keyframes heartbeat { 0%, 100% { transform: scale(1) } 15% { transform: scale(1.18) } 30% { transform: scale(1) } 45% { transform: scale(1.12) } }
 .animate-heartbeat { animation: heartbeat 1.4s ease-in-out infinite; }
+
+/* Phones: 16px text in fields stops iPhone from zooming in when you tap to type */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+/* No accidental text selection or grey flash when tapping buttons on phones */
+button { -webkit-tap-highlight-color: transparent; }

@@ -8,12 +8,14 @@ A private digital home for long-distance couples. Watch movies in sync, video ca
 
 - **Website:** Next.js (static export) + Tailwind + Framer Motion, hosted on **GitHub Pages**. Every push to `main` redeploys (`.github/workflows/deploy.yml`).
 - **Backend:** **Supabase**
-  - Auth: email + password with email confirmation
+  - Auth: email + password (no confirmation email, so partners get straight in)
   - Postgres with row-level security: only the two partners of a couple can read their data
   - Realtime: synced player, chat, presence, call signaling over a private `couple:<id>` channel
   - Storage: private photos, voice notes and small movie files via signed links; public avatars
 - **Calls:** WebRTC, peer-to-peer between the two partners.
-- **Netflix / Prime / Disney+:** the browser extension in `extension/` relays play, pause and seek through your open room tab. It never touches the protected video.
+- **Netflix / Prime / Disney+:** no extension needed. Each partner plays it on their own account; the "Netflix" tab gives you a ready check, a shared 3-2-1 countdown, and "Pause for both" alerts (flash + vibration + chime).
+- **Any video format:** uploads in MKV, AVI, MOV, WMV, FLV, 3GP, MPG and more are converted to MP4 on the device with ffmpeg.wasm before uploading (`lib/convert.ts`). The loader is copied into `public/ffmpeg` at build time; the converter core loads from a CDN on first use.
+- **Phones:** works in mobile browsers and can be added to the home screen like an app.
 
 The full database setup (tables, policies, functions, realtime, storage) is in `supabase/migrations/`.
 
@@ -36,10 +38,6 @@ Create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_AN
 npm install
 npm run dev
 ```
-
-## Extension
-
-Both partners: `chrome://extensions` → Developer mode → **Load unpacked** → choose the `extension` folder. Keep your TOGETHER room tab open while you watch.
 
 ## Free-plan limits
 

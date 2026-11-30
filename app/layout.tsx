@@ -10,6 +10,7 @@ const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin"], w
 export const metadata: Metadata = {
   title: "TOGETHER ❤️ · movie nights for long-distance love",
   description: "A private home for long-distance couples: watch together in sync, video call, chat and count down the days.",
+  appleWebApp: { capable: true, title: "TOGETHER", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

@@ -290,6 +290,9 @@ export async function upload(
   if (!session) throw new Error('Please log in');
   if (file.size > (kind === 'avatar' ? 5e6 : 50e6)) throw new Error(kind === 'video' ? 'Movie files can be up to 50 MB on the free plan. Paste a video link instead.' : 'That file is too big');
   const ext = (name.match(/\.[a-z0-9]{1,5}$/i)?.[0] || '').toLowerCase();
+  // Phones sometimes leave the type empty; iPhones won't play a video stored without one.
+  const byExt: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.heic': 'image/heic', '.m4a': 'audio/mp4', '.webm_audio': 'audio/webm' };
+  const contentType = file.type || byExt[ext] || (kind === 'video' ? 'video/mp4' : 'application/octet-stream');
   const rand = crypto.randomUUID();
   let bucket = 'media';
   let path: string;
@@ -305,7 +308,7 @@ export async function upload(
     xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`);
     xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
     xhr.setRequestHeader('apikey', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '');
-    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('Content-Type', contentType);
     xhr.setRequestHeader('x-upsert', 'false');
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
     xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error(/exceeded|too large/i.test(xhr.responseText) ? 'That file is too big' : 'Upload failed')));

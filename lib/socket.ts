@@ -15,7 +15,7 @@ type PlayerRow = {
 };
 type CallMeta = { video: boolean; audio: boolean; sid: string } | null;
 
-const BROADCAST = new Set(['chat:typing', 'love', 'react', 'player:status', 'rtc:signal', 'stream:sync', 'stream:open', 'stream:status', 'stream:countdown']);
+const BROADCAST = new Set(['chat:typing', 'love', 'react', 'player:status', 'rtc:signal', 'stream:open', 'stream:ready', 'stream:alert', 'stream:countdown']);
 
 class CoupleSocket {
   connected = false;
@@ -100,10 +100,7 @@ class CoupleSocket {
     const ch = s.channel(`couple:${cid}`, { config: { private: true, broadcast: { self: false }, presence: { key: user.id } } });
     this.channel = ch;
 
-    ch.on('broadcast', { event: '*' }, ({ event, payload }) => {
-      if (event === 'stream:countdown') this.fire(event, payload);
-      else this.fire(event, payload);
-    });
+    ch.on('broadcast', { event: '*' }, ({ event, payload }) => this.fire(event, payload));
 
     ch.on('presence', { event: 'sync' }, () => {
       const state = ch.presenceState<{ call: CallMeta }>();
@@ -190,7 +187,7 @@ class CoupleSocket {
     const d = (data || {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
     const run = async () => {
       if (BROADCAST.has(ev)) {
-        await this.channel?.send({ type: 'broadcast', event: ev, payload: ev === 'love' ? { kind: data, from: this.names.get(this.me) } : ev === 'react' ? { emoji: data } : ev === 'chat:typing' ? { typing: !!data } : { ...d, byName: this.names.get(this.me) } });
+        await this.channel?.send({ type: 'broadcast', event: ev, payload: ev === 'love' ? { kind: data, from: this.names.get(this.me) } : ev === 'react' ? { emoji: data } : ev === 'chat:typing' ? { typing: !!data } : ev === 'stream:ready' ? { ready: !!data } : { ...d, byName: this.names.get(this.me) } });
         if (ev === 'stream:countdown') this.fire(ev, { byName: this.names.get(this.me) });
         return;
       }

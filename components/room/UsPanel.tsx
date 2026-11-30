@@ -286,8 +286,8 @@ function LibRow({ m, onWatch, onRemove, sub }: { m: Item; onWatch: () => void; o
         <div className="truncate text-sm font-medium">{m.title}</div>
         {sub && <div className="text-xs text-haze">{sub}</div>}
       </div>
-      {m.source && <button onClick={onWatch} className="rounded-full bg-white/10 px-3 py-1 text-xs opacity-0 transition group-hover:opacity-100">▶ Watch</button>}
-      {onRemove && <button onClick={onRemove} aria-label="Remove" className="px-1 text-haze opacity-0 transition hover:text-rose group-hover:opacity-100">✕</button>}
+      {m.source && <button onClick={onWatch} className="rounded-full bg-white/10 px-3 py-1 text-xs opacity-0 transition group-hover:opacity-100 pointer-coarse:opacity-100">▶ Watch</button>}
+      {onRemove && <button onClick={onRemove} aria-label="Remove" className="px-1 text-haze opacity-0 transition hover:text-rose group-hover:opacity-100 pointer-coarse:opacity-100">✕</button>}
     </li>
   );
 }

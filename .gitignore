@@ -44,3 +44,6 @@ data/
 
 # local test account notes
 .test-accounts*
+
+# copied from node_modules at build time
+/public/ffmpeg/

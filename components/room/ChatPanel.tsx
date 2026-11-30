@@ -292,7 +292,7 @@ export function ChatPanel({ visible, onUnread }: { visible: boolean; onUnread?: 
                   <button
                     onClick={() => setReactFor(reactFor === m.id ? null : m.id)}
                     aria-label="React"
-                    className={`absolute top-1 ${mine ? 'left-0' : 'right-0'} rounded-full p-1 text-sm opacity-0 transition group-hover:opacity-70 hover:!opacity-100`}
+                    className={`absolute top-1 ${mine ? 'left-0' : 'right-0'} rounded-full p-1 text-sm opacity-0 transition group-hover:opacity-70 hover:!opacity-100 pointer-coarse:opacity-50`}
                   >☺︎</button>
                 )}
                 <AnimatePresence>

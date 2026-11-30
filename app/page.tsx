@@ -8,7 +8,7 @@ const features = [
   { icon: '🎬', title: 'Watch in perfect sync', text: 'Play, pause and skip together. Join late and you land on the exact same second.' },
   { icon: '📹', title: 'See each other', text: 'An HD video call floats over the movie. Drag it anywhere, resize it, or pop it out.' },
   { icon: '💬', title: 'Whisper while you watch', text: 'Chat with GIFs, photos, voice notes and stickers, with read receipts and typing dots.' },
-  { icon: '🍿', title: 'Netflix, Prime, Disney+', text: 'Each of you streams on your own account. The TOGETHER extension keeps you in step.' },
+  { icon: '🍿', title: 'Netflix, Prime, Disney+', text: 'Each of you plays it on your own account. A shared 3-2-1 countdown gets you pressing play together.' },
   { icon: '🌙', title: 'Little rituals', text: 'A daily question, a relationship timer, an anniversary countdown, and hugs on demand.' },
   { icon: '🔒', title: 'Just the two of you', text: 'One private room per couple. Strangers can never get in, and your chats stay yours.' },
 ];
@@ -21,15 +21,15 @@ export default function Home() {
   return (
     <main className="relative min-h-screen overflow-hidden">
       <NightSky />
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <Logo />
-        <div className="flex items-center gap-2">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-5 sm:px-6 sm:py-6">
+        <Logo size="sm" />
+        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2">
           {signedIn ? (
             <Link href={cta} className="btn-love rounded-full px-5 py-2.5 text-sm font-semibold">Open our room</Link>
           ) : (
             <>
-              <Link href="/login" className="rounded-full px-4 py-2.5 text-sm text-haze hover:text-moon">Log in</Link>
-              <Link href="/signup" className="glass rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-white/10">Sign up</Link>
+              <Link href="/login" className="rounded-full px-3 py-2 text-sm text-haze hover:text-moon">Log in</Link>
+              <Link href="/signup" className="glass rounded-full px-4 py-2 text-sm font-semibold hover:bg-white/10">Sign up</Link>
             </>
           )}
         </div>
