@@ -11,7 +11,7 @@ import { messageView, type MessageRow } from './api';
 type Fn = (...args: any[]) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
 type PlayerRow = {
   couple_id: string; source: string | null; kind: string | null; title: string | null; poster: string | null;
-  playing: boolean; position: number; updated_at: string; rev: number; by: string | null; reason: string | null;
+  playing: boolean; position: number; updated_at: string; rev: number; by_user: string | null; reason: string | null;
 };
 type CallMeta = { video: boolean; audio: boolean; sid: string } | null;
 
@@ -175,7 +175,7 @@ class CoupleSocket {
     if (!r) return { source: null, kind: null, title: null, poster: null, playing: false, position: 0, updatedAt: Date.now(), rev: 0, by: null };
     return {
       source: r.source, kind: r.kind, title: r.title, poster: r.poster, playing: r.playing, position: r.position,
-      updatedAt: Date.parse(r.updated_at), rev: r.rev, by: r.by, reason: r.reason || undefined, byName: r.by ? this.names.get(r.by) : undefined,
+      updatedAt: Date.parse(r.updated_at), rev: r.rev, by: r.by_user, reason: r.reason || undefined, byName: r.by_user ? this.names.get(r.by_user) : undefined,
     };
   }
 
