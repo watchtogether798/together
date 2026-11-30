@@ -8,6 +8,7 @@ import { Avatar, HeartLoader, IconButton, Logo, NightSky } from '@/components/ui
 import { RoomProvider, useRoom, type Tab } from '@/components/room/RoomProvider';
 import { CallProvider, useCall } from '@/components/room/CallProvider';
 import { CallWindow } from '@/components/room/CallWindow';
+import { FloatProvider } from '@/components/room/FloatWindow';
 import { WatchPanel } from '@/components/room/WatchPanel';
 import { ChatPanel } from '@/components/room/ChatPanel';
 import { StreamingPanel } from '@/components/room/StreamingPanel';
@@ -26,7 +27,9 @@ export default function RoomPage() {
   return (
     <RoomProvider>
       <CallProvider>
-        <Room />
+        <FloatProvider>
+          <Room />
+        </FloatProvider>
       </CallProvider>
     </RoomProvider>
   );

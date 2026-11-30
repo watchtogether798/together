@@ -15,6 +15,7 @@ A private digital home for long-distance couples. Watch movies in sync, video ca
 - **Calls:** WebRTC, peer-to-peer between the two partners.
 - **Netflix / Prime / Disney+:** no extension needed. Each partner plays it on their own account; the "Netflix" tab gives you a ready check, a shared 3-2-1 countdown, and "Pause for both" alerts (flash + vibration + chime).
 - **Any video format:** uploads in MKV, AVI, MOV, WMV, FLV, 3GP, MPG and more are converted to MP4 on the device with ffmpeg.wasm before uploading (`lib/convert.ts`). The loader is copied into `public/ffmpeg` at build time; the converter core loads from a CDN on first use.
+- **Floating mini window:** on Chrome/Edge computers, opening Netflix/Prime/Disney+ also opens a small TOGETHER window that stays on top of the movie (Document Picture-in-Picture): call, Pause both, 3-2-1, hearts and mini chat (`components/room/FloatWindow.tsx`). Those services refuse to be embedded in other pages (`X-Frame-Options`), so they open in their own tab.
 - **Phones:** works in mobile browsers and can be added to the home screen like an app.
 - **You lead, your partner follows:** your partner joins from your invite link with just a name (Supabase anonymous sign-in, no account). After one "Tap to start", their room follows yours: tabs, the movie, play/pause/seek, calls (auto-join), and a one-tap "Open Netflix" prompt. If they lose access on their phone, unpair in Settings and send a new invite.
 

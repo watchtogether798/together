@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useRoom } from './RoomProvider';
 import { useApp } from '@/components/Providers';
 import { Avatar } from '@/components/ui';
+import { useFloat } from './FloatWindow';
 
 /**
  * "Netflix & more": a simple way to watch the big streaming services together.
@@ -41,6 +42,7 @@ const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch {
 export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
   const { socket, me, partner, partnerOnline, isHost } = useRoom();
   const [openPrompt, setOpenPrompt] = useState<{ name: string; url: string } | null>(null);
+  const float = useFloat();
   const { toast } = useApp();
   const [service, setService] = useState<string | null>(null);
   const [partnerService, setPartnerService] = useState<string | null>(null);
@@ -93,7 +95,8 @@ export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
 
   function open(s: (typeof SERVICES)[number]) {
     if (!s.url) return onWatch(); // YouTube plays and syncs right inside TOGETHER
-    window.open(s.url, '_blank', 'noopener');
+    // On Chrome/Edge computers, a small TOGETHER window floats on top of the movie.
+    float.open({ name: s.name, url: s.url });
     setService(s.name);
     socket.emit('stream:open', { name: s.name, url: s.url });
   }
@@ -163,6 +166,11 @@ export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
           <button onClick={pauseBoth} className="glass rounded-2xl py-4 font-semibold active:scale-[.98]">⏸ Pause for both</button>
           <button onClick={() => socket.emit('stream:countdown')} className="glass rounded-2xl py-4 font-semibold active:scale-[.98]">▶ Play for both</button>
         </div>
+        {float.supported && (
+          <button onClick={() => float.open()} className="mt-2.5 w-full rounded-2xl border border-white/10 py-3 text-sm text-moon hover:bg-white/5">
+            🪟 {float.isOpen ? 'Mini window is open' : 'Float TOGETHER over the movie'}
+          </button>
+        )}
         <p className="mt-3 text-xs leading-relaxed text-haze/80">
           On “Play!”, both press play. “Pause for both” flashes and buzzes on {partner.name}’s screen so they pause too.
           Watching on a phone? Keep a voice call going in TOGETHER and you can just say “pause”.
@@ -192,7 +200,7 @@ export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
               <Avatar user={partner} size={72} />
               <div className="mt-4 text-2xl font-semibold">{partner.name} opened {openPrompt.name}</div>
               <p className="mt-2 text-haze">Open it too and pick the same episode.</p>
-              <button onClick={() => { window.open(openPrompt.url, '_blank', 'noopener'); setService(openPrompt.name); setOpenPrompt(null); }}
+              <button onClick={() => { float.open(openPrompt); setService(openPrompt.name); setOpenPrompt(null); }}
                 className="btn-love mt-8 rounded-full px-10 py-4 text-lg font-semibold">Open {openPrompt.name}</button>
               <button onClick={() => setOpenPrompt(null)} className="mt-4 block w-full text-sm text-haze">Not now</button>
             </div>
