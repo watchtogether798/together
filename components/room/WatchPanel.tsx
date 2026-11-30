@@ -222,6 +222,11 @@ export function WatchPanel() {
     localStorage.setItem('together-volume', String(v));
   }
 
+  function stopForBoth() {
+    if (!window.confirm(`Stop “${ytTitle || stRef.current?.title || 'this video'}” for both of you?`)) return;
+    socket.emit('player:clear');
+  }
+
   function poke() {
     setControls(true);
     clearTimeout(hideTimer.current);
@@ -283,6 +288,7 @@ export function WatchPanel() {
   });
 
   const title = ytTitle || state?.title || 'Movie night';
+  const showControls = !theater || controls || !state?.playing;
   const pct = dur ? ((scrub ?? cur) / dur) * 100 : 0;
 
   if (!state?.source) {
@@ -305,9 +311,13 @@ export function WatchPanel() {
           <div className="text-[11px] uppercase tracking-[0.25em] text-haze">Now watching together</div>
           <h2 className="truncate font-serif text-2xl italic md:text-3xl">{title}</h2>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <StatusPill user={me} status={myStatus} />
           <StatusPill user={partner} status={partnerOnline ? partnerStatus || 'idle' : null} />
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Button variant="glass" className="flex-1 px-4 py-2.5 sm:flex-none" onClick={() => setPicking(true)}>🎞️ Change video</Button>
+          <Button variant="glass" className="flex-1 px-4 py-2.5 sm:flex-none" onClick={stopForBoth}>⏹ Stop</Button>
         </div>
       </div>
 
@@ -367,10 +377,22 @@ export function WatchPanel() {
           )}
         </AnimatePresence>
 
-        {/* Controls */}
+        {/* Fullscreen: a top bar with the title, Change video and Exit */}
+        {theater && (
+          <motion.div
+            animate={{ opacity: showControls ? 1 : 0, y: showControls ? 0 : -12 }}
+            className={`absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/85 to-transparent px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] md:px-6 ${showControls ? '' : 'pointer-events-none'}`}
+          >
+            <div className="min-w-0 flex-1 truncate font-serif text-xl italic">{title}</div>
+            <Button variant="glass" className="px-4 py-2" onClick={() => setPicking(true)}>🎞️ Change video</Button>
+            <Button variant="glass" className="px-4 py-2" onClick={toggleTheater}>✕ Exit fullscreen</Button>
+          </motion.div>
+        )}
+
+        {/* Controls (always visible, except they tuck away in fullscreen until you move the mouse or tap) */}
         <motion.div
-          animate={{ opacity: controls || !state.playing ? 1 : 0, y: controls || !state.playing ? 0 : 12 }}
-          className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-12 md:px-6"
+          animate={{ opacity: showControls ? 1 : 0, y: showControls ? 0 : 12 }}
+          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-12 md:px-6 ${showControls ? '' : 'pointer-events-none'}`}
         >
           <input
             ref={seekBar}
