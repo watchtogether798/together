@@ -107,7 +107,7 @@ export default function Pair() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass ring-glow rounded-[28px] p-7">
           <div className="mb-4 text-4xl">💌</div>
           <h2 className="text-xl font-semibold">Invite your partner</h2>
-          <p className="mt-1 text-sm text-haze">They open the link, sign up, and you&apos;re connected. The link works for 7 days and only once.</p>
+          <p className="mt-1 text-sm text-haze">They just open the link and type their name. No sign-up, no password. You lead: their screen follows yours. The link works once, for 7 days.</p>
           {invite ? (
             <div className="mt-6 space-y-3">
               <div className="rounded-2xl border border-white/10 bg-black/30 p-4 text-center">

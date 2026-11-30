@@ -41,6 +41,11 @@ type RoomCtx = {
   setTab: (t: Tab) => void;
   chatOpen: boolean;
   setChatOpen: (v: boolean) => void;
+  /** The host (who created the room) leads; the partner's screen follows. */
+  isHost: boolean;
+  /** Partner has tapped "start" (browsers need one tap before sound and video can play). */
+  started: boolean;
+  setStarted: (v: boolean) => void;
 };
 export type Tab = 'watch' | 'stream' | 'us' | 'chat';
 
@@ -59,6 +64,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const [love, setLove] = useState<LoveEvent[]>([]);
   const [tab, setTab] = useState<Tab>('watch');
   const [chatOpen, setChatOpen] = useState(true);
+  const [started, setStarted] = useState(false);
   const offset = useRef(0);
   const latestPlayer = useRef<PlayerState | null>(null);
   const meRef = useRef(me);
@@ -166,6 +172,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         socket, me: me.user, partner: me.couple.partner, couple: me.couple, connected, ready,
         partnerOnline, partnerLastSeen, initialPlayer, latestPlayer, initialCall, serverNow, love, sendLove,
         tab, setTab, chatOpen, setChatOpen,
+        isHost: !!me.couple.isHost, started, setStarted,
       }}
     >
       {children}

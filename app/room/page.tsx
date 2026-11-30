@@ -40,7 +40,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 ];
 
 function Room() {
-  const { partner, partnerOnline, connected, ready, initialPlayer, tab, setTab, chatOpen, setChatOpen, couple } = useRoom();
+  const { socket, partner, partnerOnline, connected, ready, initialPlayer, tab, setTab, chatOpen, setChatOpen, couple, isHost, started, setStarted } = useRoom();
   const call = useCall();
   const [unread, setUnread] = useState(0);
   const [isDesktop, setIsDesktop] = useState(true);
@@ -58,6 +58,17 @@ function Room() {
   useEffect(() => { if (isDesktop && tab === 'chat') setTab('watch'); }, [isDesktop, tab, setTab]);
   const onUnread = useCallback((n: number) => setUnread(n), []);
 
+  // You lead, your partner follows: their room switches to whatever tab you open.
+  useEffect(() => {
+    if (isHost && partnerOnline && tab !== 'chat') socket.emit('follow:tab', { tab });
+  }, [isHost, partnerOnline, tab, socket]);
+  useEffect(() => {
+    if (isHost) return;
+    const onFollow = (d: { tab: Tab }) => d?.tab && setTab(d.tab);
+    socket.on('follow:tab', onFollow);
+    return () => { socket.off('follow:tab', onFollow); };
+  }, [isHost, socket, setTab]);
+
   if (!everReady && !initialPlayer) return <><NightSky /><HeartLoader text={`Opening your room with ${partner.name}…`} /></>;
 
   const chatVisible = isDesktop ? chatOpen : tab === 'chat';
@@ -67,6 +78,21 @@ function Room() {
     <div className="flex h-dvh flex-col">
       <NightSky />
       <LoveLayer />
+
+      {/* Browsers need one tap before sound and video can play, so the partner taps once here. */}
+      {!isHost && !started && (
+        <button
+          onClick={() => { setStarted(true); window.dispatchEvent(new Event('together:start')); }}
+          className="fixed inset-0 z-[90] grid place-items-center bg-ink/90 p-6 text-center backdrop-blur"
+        >
+          <div>
+            <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 1.4 }} className="text-7xl">❤️</motion.div>
+            <div className="mt-5 font-serif text-4xl italic">{partner.name} is waiting</div>
+            <div className="btn-love mt-8 inline-block rounded-full px-10 py-4 text-lg font-semibold">Tap to start</div>
+            <p className="mt-4 text-sm text-haze">After this, {partner.name} controls everything.</p>
+          </div>
+        </button>
+      )}
 
       {/* Top bar */}
       <header className="glass-strong z-30 flex items-center gap-3 border-x-0 border-t-0 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] md:px-5">
@@ -84,7 +110,7 @@ function Room() {
           <div className="min-w-0 leading-tight">
             <div className="truncate text-sm font-semibold">{partner.name}</div>
             <div className="text-[11px] text-haze">
-              {!connected ? <span className="text-amber-300">Reconnecting…</span> : partnerOnline ? 'Here with you' : 'Away'}
+              {!connected ? <span className="text-amber-300">Reconnecting…</span> : partnerOnline ? (isHost ? 'Here with you · you lead' : `Here with you · ${partner.name} leads`) : 'Away'}
               {daysTogether !== null && daysTogether >= 0 && <span className="hidden sm:inline"> · {daysTogether} days together</span>}
             </div>
           </div>

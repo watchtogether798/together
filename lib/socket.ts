@@ -15,7 +15,7 @@ type PlayerRow = {
 };
 type CallMeta = { video: boolean; audio: boolean; sid: string } | null;
 
-const BROADCAST = new Set(['chat:typing', 'love', 'react', 'player:status', 'rtc:signal', 'stream:open', 'stream:ready', 'stream:alert', 'stream:countdown']);
+const BROADCAST = new Set(['chat:typing', 'love', 'react', 'player:status', 'rtc:signal', 'stream:open', 'stream:ready', 'stream:alert', 'stream:countdown', 'follow:tab']);
 
 class CoupleSocket {
   connected = false;
@@ -30,6 +30,8 @@ class CoupleSocket {
   private partnerOnline = false;
   private partnerLastSeen: number | null = null;
   private stopped = true;
+  /** Each start() gets a number; an older, slower start() stops when a newer one has begun. */
+  private gen = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
 
   on(ev: string, fn: Fn) { (this.handlers.get(ev) || this.handlers.set(ev, new Set()).get(ev)!).add(fn); return this; }
@@ -68,16 +70,24 @@ class CoupleSocket {
   }
 
   private async start() {
+    const gen = ++this.gen;
+    const stale = () => gen !== this.gen || this.stopped;
     this.teardown();
     const s = sb();
     const { data: sess } = await s.auth.getSession();
     const user = sess.session?.user;
-    if (!user || this.stopped) return;
+    if (!user || stale()) return;
     await s.realtime.setAuth(sess.session!.access_token);
+    if (stale()) return;
     this.me = user.id;
     const { data: rows, error } = await s.from('couples').select('*').or(`user_a.eq.${user.id},user_b.eq.${user.id}`).order('created_at', { ascending: false }).limit(1);
     if (error) return this.scheduleRetry();
     const c = rows?.[0];
+    if (stale()) return;
+    // Supabase reuses a channel with the same name, so fully remove any leftover one first.
+    const topics = new Set([`realtime:pairing-${user.id}`, ...(c ? [`realtime:couple:${c.id}`] : [])]);
+    for (const old of s.getChannels()) if (topics.has(old.topic)) await s.removeChannel(old);
+    if (stale()) return;
 
     // Not paired yet: just listen for the partner accepting the invite.
     if (!c?.user_b) {
@@ -96,6 +106,7 @@ class CoupleSocket {
     this.partner = c.user_a === user.id ? c.user_b : c.user_a;
     const { data: profiles } = await s.from('profiles').select('id,name').in('id', [c.user_a, c.user_b]);
     for (const p of profiles || []) this.names.set(p.id, p.name);
+    if (stale()) return;
     const cid = c.id;
     const ch = s.channel(`couple:${cid}`, { config: { private: true, broadcast: { self: false }, presence: { key: user.id } } });
     this.channel = ch;

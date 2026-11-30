@@ -209,6 +209,13 @@ export function WatchPanel() {
     else apply();
   }
 
+  // The partner's one "Tap to start" also unlocks this player, so they never see a second button.
+  useEffect(() => {
+    const onStart = () => { if (stRef.current?.playing) tapToJoin(); else apply(); };
+    addEventListener('together:start', onStart);
+    return () => removeEventListener('together:start', onStart);
+  });
+
   function setVol(v: number) {
     setVolume(v);
     engineRef.current?.setVolume(v);

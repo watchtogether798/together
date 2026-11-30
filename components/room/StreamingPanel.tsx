@@ -39,7 +39,8 @@ function chime() {
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch {} };
 
 export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
-  const { socket, me, partner, partnerOnline } = useRoom();
+  const { socket, me, partner, partnerOnline, isHost } = useRoom();
+  const [openPrompt, setOpenPrompt] = useState<{ name: string; url: string } | null>(null);
   const { toast } = useApp();
   const [service, setService] = useState<string | null>(null);
   const [partnerService, setPartnerService] = useState<string | null>(null);
@@ -60,9 +61,11 @@ export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
   }
 
   useEffect(() => {
-    const onOpen = (d: { name: string; byName: string }) => {
+    const onOpen = (d: { name: string; url: string; byName: string }) => {
       setPartnerService(d.name);
-      toast(`${d.byName} opened ${d.name}`, '🍿');
+      // You lead: your partner gets one big button to open the same app.
+      if (!isHost && d.url) setOpenPrompt({ name: d.name, url: d.url });
+      else toast(`${d.byName} opened ${d.name}`, '🍿');
     };
     const onReady = (d: { ready: boolean }) => setPartnerReady(!!d.ready);
     const onCountdown = (d: { byName: string }) => runCountdown(d.byName || partner.name);
@@ -83,7 +86,7 @@ export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
       socket.off('stream:alert', onAlert);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socket, partner.name]);
+  }, [socket, partner.name, isHost]);
 
   // When your partner reconnects, tell them again whether you're ready.
   useEffect(() => { if (partnerOnline) socket.emit('stream:ready', ready); }, [partnerOnline, ready, socket]);
@@ -176,6 +179,23 @@ export function StreamingPanel({ onWatch }: { onWatch: () => void }) {
               {count}
               {count === 'Play!' && <div className="mt-4 font-sans text-lg not-italic text-white">Press play now ▶</div>}
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Your partner opened Netflix etc.: one tap opens it here too */}
+      <AnimatePresence>
+        {openPrompt && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[80] grid place-items-center bg-ink/90 p-6 text-center backdrop-blur">
+            <div>
+              <Avatar user={partner} size={72} />
+              <div className="mt-4 text-2xl font-semibold">{partner.name} opened {openPrompt.name}</div>
+              <p className="mt-2 text-haze">Open it too and pick the same episode.</p>
+              <button onClick={() => { window.open(openPrompt.url, '_blank', 'noopener'); setService(openPrompt.name); setOpenPrompt(null); }}
+                className="btn-love mt-8 rounded-full px-10 py-4 text-lg font-semibold">Open {openPrompt.name}</button>
+              <button onClick={() => setOpenPrompt(null)} className="mt-4 block w-full text-sm text-haze">Not now</button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

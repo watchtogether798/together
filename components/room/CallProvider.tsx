@@ -41,7 +41,7 @@ function mediaError(e: unknown): string {
 }
 
 export function CallProvider({ children }: { children: ReactNode }) {
-  const { socket, me, partner, initialCall, ready } = useRoom();
+  const { socket, me, partner, initialCall, ready, isHost, started } = useRoom();
   const { toast } = useApp();
   const [members, setMembers] = useState<Member[]>(initialCall);
   const [inCall, setInCall] = useState(false);
@@ -223,6 +223,17 @@ export function CallProvider({ children }: { children: ReactNode }) {
     navigator.mediaDevices.enumerateDevices().then((d) => setCanFlip(d.filter((x) => x.kind === 'videoinput').length > 1)).catch(() => {});
     socket.emit('call:join', { video, audio: true, sid: sid.current });
   }, [socket, toast]);
+
+  // You lead: when you start a call, your partner joins automatically (once per call,
+  // so a "Don't allow" on the camera prompt doesn't make it ask again and again).
+  const autoJoinedFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (isHost || !started || inCall || !partnerMedia) return;
+    const key = partnerMedia.sid || 'call';
+    if (autoJoinedFor.current === key) return;
+    autoJoinedFor.current = key;
+    join(partnerMedia.video);
+  }, [isHost, started, inCall, partnerMedia, join]);
 
   const leave = useCallback(() => {
     localRef.current?.getTracks().forEach((t) => t.stop());

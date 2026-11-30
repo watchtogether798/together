@@ -3,10 +3,12 @@
 // each route is answered by Supabase (Auth, Postgres with row-level security, Storage).
 import { sb, siteUrl, SUPABASE_URL } from './supabase';
 
-export type User = { id: string; email?: string; name: string; avatar: string | null };
+export type User = { id: string; email?: string; name: string; avatar: string | null; guest?: boolean };
 export type Couple = {
   id: string;
   paired: boolean;
+  /** The person who created the room leads: their partner's screen follows them. */
+  isHost: boolean;
   partner: User | null;
   inviteCode: string | null;
   inviteExpiresAt: number | null;
@@ -65,7 +67,7 @@ async function coupleView(c: CoupleRow | null, userId: string): Promise<Couple |
     partner = toUser(data as ProfileRow | null);
   }
   return {
-    id: c.id, paired: !!c.user_b, partner,
+    id: c.id, paired: !!c.user_b, isHost: c.user_a === userId, partner,
     inviteCode: c.user_b ? null : c.invite_code,
     inviteExpiresAt: c.user_b || !c.invite_expires_at ? null : Date.parse(c.invite_expires_at),
     togetherSince: c.together_since, anniversary: c.anniversary, theme: c.theme,
@@ -107,6 +109,17 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
       if (data.user && !data.user.identities?.length) throw new ApiError('An account with this email already exists');
       return { needsConfirm: !data.session } as T;
     }
+    // Your partner can join without an account: just a name (Supabase anonymous sign-in).
+    case 'POST /auth/guest': {
+      const name = String(body.name || '').trim().slice(0, 40);
+      if (!name) throw new ApiError('Please type your name');
+      const { data: cur } = await s.auth.getSession();
+      if (!cur.session) {
+        const { error } = await s.auth.signInAnonymously({ options: { data: { name } } });
+        fail(error);
+      }
+      return { ok: true } as T;
+    }
     case 'POST /auth/login': {
       const { error } = await s.auth.signInWithPassword({ email: String(body.email || '').trim().toLowerCase(), password: String(body.password || '') });
       fail(error);
@@ -121,7 +134,9 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
       const u = data.session?.user;
       if (!u) return { user: null } as T;
       const { data: p } = await s.from('profiles').select('id,name,avatar_url').eq('id', u.id).maybeSingle();
-      return { user: toUser(p as ProfileRow, u.email), couple: await coupleView(await myCouple(u.id), u.id) } as T;
+      const user = toUser(p as ProfileRow, u.email);
+      if (user) user.guest = !!u.is_anonymous;
+      return { user, couple: await coupleView(await myCouple(u.id), u.id) } as T;
     }
     case 'PATCH /me': {
       const id = await uid();
@@ -137,6 +152,11 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
       const { data, error } = await s.rpc('create_invite');
       fail(error);
       return { couple: await coupleView(data as CoupleRow, (await uid())!) } as T;
+    }
+    case 'POST /couple/unpair': {
+      const { error } = await s.rpc('unpair');
+      fail(error);
+      return { ok: true } as T;
     }
     case 'GET /invite/:id': {
       const { data, error } = await s.rpc('invite_info', { code: param });

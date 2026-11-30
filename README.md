@@ -16,6 +16,7 @@ A private digital home for long-distance couples. Watch movies in sync, video ca
 - **Netflix / Prime / Disney+:** no extension needed. Each partner plays it on their own account; the "Netflix" tab gives you a ready check, a shared 3-2-1 countdown, and "Pause for both" alerts (flash + vibration + chime).
 - **Any video format:** uploads in MKV, AVI, MOV, WMV, FLV, 3GP, MPG and more are converted to MP4 on the device with ffmpeg.wasm before uploading (`lib/convert.ts`). The loader is copied into `public/ffmpeg` at build time; the converter core loads from a CDN on first use.
 - **Phones:** works in mobile browsers and can be added to the home screen like an app.
+- **You lead, your partner follows:** your partner joins from your invite link with just a name (Supabase anonymous sign-in, no account). After one "Tap to start", their room follows yours: tabs, the movie, play/pause/seek, calls (auto-join), and a one-tap "Open Netflix" prompt. If they lose access on their phone, unpair in Settings and send a new invite.
 
 The full database setup (tables, policies, functions, realtime, storage) is in `supabase/migrations/`.
 

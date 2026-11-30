@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { api, type User } from '@/lib/api';
 import { resetSocket } from '@/lib/socket';
 import { useApp } from '@/components/Providers';
-import { Avatar, Button, HeartLoader, Logo, NightSky } from '@/components/ui';
+import { Avatar, Button, Field, HeartLoader, Logo, NightSky } from '@/components/ui';
 
 export default function Invite() {
   const router = useRouter();
@@ -20,6 +20,7 @@ export default function Invite() {
   const [inviter, setInviter] = useState<User | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
 
   useEffect(() => {
     if (!code) return;
@@ -32,6 +33,8 @@ export default function Invite() {
   async function accept() {
     setBusy(true);
     try {
+      // No account needed: if you're not signed in, you join as a guest with just your name.
+      if (!me?.user) await api('/auth/guest', { body: { name } });
       await api(`/invite/${code}/accept`, { method: 'POST' });
       resetSocket();
       await refresh();
@@ -70,10 +73,12 @@ export default function Invite() {
                 <Button className="mt-8 w-full py-3.5 text-base" loading={busy} onClick={accept}>Accept & open our room</Button>
               )
             ) : (
-              <div className="mt-8 space-y-3">
-                <Link href={`/signup?next=${back}`} className="btn-love block rounded-full py-3.5 font-semibold">Create my account</Link>
-                <Link href={`/login?next=${back}`} className="glass block rounded-full py-3.5 font-semibold hover:bg-white/10">I already have one</Link>
-              </div>
+              <form className="mt-8 space-y-3 text-left" onSubmit={(e) => { e.preventDefault(); if (name.trim()) accept(); }}>
+                <Field label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="What should they call you?" maxLength={40} autoComplete="given-name" autoFocus required />
+                <Button type="submit" className="w-full py-4 text-base" loading={busy} disabled={!name.trim()}>Join {inviter!.name} ❤️</Button>
+                <p className="text-center text-xs text-haze">No sign-up, no password. This phone will remember you.</p>
+                <p className="pt-2 text-center text-xs text-haze/70">Have an account? <Link href={`/login?next=${back}`} className="text-blush hover:underline">Log in</Link></p>
+              </form>
             )}
           </>
         )}

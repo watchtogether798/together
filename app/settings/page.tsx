@@ -64,7 +64,7 @@ export default function Settings() {
             </button>
             <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden onChange={(e) => e.target.files?.[0] && onAvatar(e.target.files[0])} />
             <div className="text-sm text-haze">
-              <div className="text-moon">{me.user.email}</div>
+              <div className="text-moon">{me.user.guest ? 'Joined as a guest (no account)' : me.user.email}</div>
               {me.couple?.partner && <div className="mt-1">Paired with {me.couple.partner.name} 💞</div>}
             </div>
           </div>
@@ -72,8 +72,29 @@ export default function Settings() {
             <Field label="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
             <Button className="w-full" loading={busy} onClick={save} disabled={!name.trim()}>Save</Button>
           </div>
+          {me.couple?.paired && me.couple.isHost && (
+            <div className="mt-8 rounded-2xl border border-white/10 p-4">
+              <h2 className="font-semibold">Partner lost access?</h2>
+              <p className="mt-1 text-sm text-haze">
+                If {me.couple.partner?.name} joined as a guest and changed phone or cleared their browser, unpair, then send them a fresh invite link.
+                Your chats, playlist and history stay in your room.
+              </p>
+              <Button variant="glass" className="mt-3 w-full" onClick={async () => {
+                if (!window.confirm(`Unpair from ${me.couple?.partner?.name}? You can send a new invite right after.`)) return;
+                try {
+                  await api('/couple/unpair', { method: 'POST' });
+                  resetSocket();
+                  await refresh();
+                  router.replace('/pair');
+                } catch (e) { toast((e as Error).message, '⚠️'); }
+              }}>Unpair and send a new invite</Button>
+            </div>
+          )}
           <div className="mt-8 border-t border-white/10 pt-6">
-            <Button variant="glass" className="w-full" onClick={async () => { await api('/auth/logout', { method: 'POST' }); resetSocket(); await refresh(); router.replace('/'); }}>
+            <Button variant="glass" className="w-full" onClick={async () => {
+              if (me.user?.guest && !window.confirm("You joined without an account, so after logging out you'll need a new invite link to get back in. Log out?")) return;
+              await api('/auth/logout', { method: 'POST' }); resetSocket(); await refresh(); router.replace('/');
+            }}>
               Log out
             </Button>
           </div>
